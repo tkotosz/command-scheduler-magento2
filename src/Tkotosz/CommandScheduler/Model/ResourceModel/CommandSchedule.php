@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Model\ResourceModel;
 
 use Tkotosz\CommandScheduler\Ddl\CommandScheduleTable;

@@ -1,23 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Request\Factory;
 
-use Tkotosz\CommandScheduler\Request\CreateCommandScheduleRequest;
+use InvalidArgumentException;
 use Magento\Framework\App\RequestInterface;
+use Tkotosz\CommandScheduler\Request\CreateCommandScheduleRequest;
 
 class CreateCommandScheduleRequestFactory
 {
-    public function createFromHttpRequest(RequestInterface $request)
+    public function createFromHttpRequest(RequestInterface $request): CreateCommandScheduleRequest
     {
         $params = $request->getParams();
 
-        if (empty($params['command_name'])) {
-            throw new \InvalidArgumentException('missing required param: command_name');
+        if (empty($params['command_name']) || !is_string($params['command_name'])) {
+            throw new InvalidArgumentException('missing required param: command_name');
         }
 
-        return new CreateCommandScheduleRequest(
-            $params['command_name'],
-            $params['command_params'] ?? []
-        );
+        $commandParams = $params['command_params'] ?? [];
+
+        return new CreateCommandScheduleRequest($params['command_name'], is_array($commandParams) ? $commandParams : []);
     }
 }

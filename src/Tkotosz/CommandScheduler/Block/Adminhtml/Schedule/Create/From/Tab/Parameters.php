@@ -1,10 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Block\Adminhtml\Schedule\Create\From\Tab;
 
-use Tkotosz\CommandScheduler\Model\CommandProvider;
+use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Block\Widget\Form\Element\Dependence;
 use Magento\Backend\Block\Widget\Form\Generic;
 use Magento\Backend\Block\Widget\Tab\TabInterface;
+use Magento\Framework\Data\FormFactory;
+use Magento\Framework\Registry;
+use Tkotosz\CommandScheduler\Controller\Adminhtml\Schedule\Create;
+use Tkotosz\CommandScheduler\Model\CommandProvider;
 
 class Parameters extends Generic implements TabInterface
 {
@@ -14,16 +21,16 @@ class Parameters extends Generic implements TabInterface
     private $commandProvider;
 
     /**
-     * @param \Magento\Backend\Block\Template\Context $context
-     * @param \Magento\Framework\Registry             $registry
-     * @param \Magento\Framework\Data\FormFactory     $formFactory
+     * @param Context $context
+     * @param Registry             $registry
+     * @param FormFactory     $formFactory
      * @param CommandProvider                         $commandProvider
      * @param array                                   $data
      */
     public function __construct(
-        \Magento\Backend\Block\Template\Context $context,
-        \Magento\Framework\Registry $registry,
-        \Magento\Framework\Data\FormFactory $formFactory,
+        Context $context,
+        Registry $registry,
+        FormFactory $formFactory,
         CommandProvider $commandProvider,
         array $data = []
     ) {
@@ -61,7 +68,7 @@ class Parameters extends Generic implements TabInterface
     {
         $commandName = $this->getFormData()->getData('command');
 
-        return $commandName !== null && $this->commandProvider->getByName($commandName) !== null;
+        return is_string($commandName) && $this->commandProvider->getByName($commandName) !== null;
     }
 
     /**
@@ -80,7 +87,10 @@ class Parameters extends Generic implements TabInterface
         $form = $this->_formFactory->create(
             ['data' => ['id' => 'edit_form', 'action' => $this->getData('action'), 'method' => 'post']]
         );
-        $command = $this->commandProvider->getByName($this->getFormData()->getData('command'));
+        $command = $this->commandProvider->getByName((string) $this->getFormData()->getData('command'));
+        if ($command === null) {
+            return parent::_prepareForm();
+        }
 
         $baseFieldset = $form->addFieldset('base_fieldset', ['legend' => __('Command')]);
 
@@ -121,7 +131,7 @@ class Parameters extends Generic implements TabInterface
 
         if ($command->getDefinition()->getOptions()) {
             $optionsFieldset = $form->addFieldset('options_fieldset', ['legend' => __('Options')]);
-            $dependencyMap = $this->getLayout()->createBlock('Magento\Backend\Block\Widget\Form\Element\Dependence');
+            $dependencyMap = $this->getLayout()->createBlock(Dependence::class);
             $this->setChild('form_after', $dependencyMap);
 
             foreach ($command->getDefinition()->getOptions() as $option) {
@@ -200,6 +210,6 @@ class Parameters extends Generic implements TabInterface
 
     public function getFormData()
     {
-        return $this->_coreRegistry->registry('tkotosz_command_scheduler_data_container');
+        return $this->_coreRegistry->registry(Create::FORM_DATA_REGISTRY_KEY);
     }
 }

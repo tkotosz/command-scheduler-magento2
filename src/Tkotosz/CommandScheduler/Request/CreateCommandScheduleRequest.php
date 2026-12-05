@@ -1,34 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Request;
 
+/**
+ * A command to schedule, with the values the admin form gave its options and arguments
+ */
 class CreateCommandScheduleRequest
 {
     /**
-     * @var string
+     * @param array<string, mixed> $commandParams values by option ("--name") or argument ("name")
      */
-    private $commandName;
-    
-    /**
-     * @var array
-     */
-    private $commandParams;
-    
-    /**
-     * @param string $commandName
-     * @param array  $commandParams
-     */
-    public function __construct(string $commandName, array $commandParams = [])
-    {
-        $this->commandName = $commandName;
-        $this->commandParams = $commandParams;
+    public function __construct(
+        private readonly string $commandName,
+        private readonly array $commandParams = [],
+    ) {
     }
 
     public function getCommandName(): string
     {
-        return $this->commandName;      
+        return $this->commandName;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getCommandParams(): array
     {
         return $this->commandParams;

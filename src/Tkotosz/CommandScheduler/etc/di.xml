@@ -2,7 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="Tkotosz\CommandScheduler\Api\CommandScheduleRepositoryInterface" type="Tkotosz\CommandScheduler\Model\CommandScheduleRepository" />
     <preference for="Tkotosz\CommandScheduler\Api\Data\CommandScheduleInterface" type="Tkotosz\CommandScheduler\Model\CommandSchedule" />
-    <preference for="Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterface" type="Magento\Framework\Api\SearchResults" />
+    <preference for="Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterface" type="Tkotosz\CommandScheduler\Model\CommandScheduleSearchResults" />
     
     <type name="Magento\Framework\Console\CommandList">
         <arguments>

@@ -1,26 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Block\Adminhtml\Schedule\Create\From;
 
+use Magento\Backend\Block\Widget\Context as WidgetContext;
 use Magento\Backend\Block\Widget\Form\Container as BaseFormContainer;
+use Magento\Framework\Registry;
+use Tkotosz\CommandScheduler\Controller\Adminhtml\Schedule\Create;
 
 class Container extends BaseFormContainer
 {
     /**
      * Core registry
      *
-     * @var \Magento\Framework\Registry
+     * @var Registry
      */
     protected $coreRegistry = null;
 
     /**
-     * @param \Magento\Backend\Block\Widget\Context $context
-     * @param \Magento\Framework\Registry $registry
+     * @param WidgetContext $context
+     * @param Registry $registry
      * @param array $data
      */
     public function __construct(
-        \Magento\Backend\Block\Widget\Context $context,
-        \Magento\Framework\Registry $registry,
+        WidgetContext $context,
+        Registry $registry,
         array $data = []
     ) {
         $this->coreRegistry = $registry;
@@ -44,7 +49,7 @@ class Container extends BaseFormContainer
     
     public function getFromData()
     {
-        return $this->coreRegistry->registry('tkotosz_command_scheduler_data_container');
+        return $this->coreRegistry->registry(Create::FORM_DATA_REGISTRY_KEY);
     }
 
     /**

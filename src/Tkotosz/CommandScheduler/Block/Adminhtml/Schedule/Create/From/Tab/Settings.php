@@ -1,9 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Block\Adminhtml\Schedule\Create\From\Tab;
 
+use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Form\Generic;
 use Magento\Backend\Block\Widget\Tab\TabInterface;
+use Magento\Framework\Data\FormFactory;
+use Magento\Framework\Registry;
+use Tkotosz\CommandScheduler\Controller\Adminhtml\Schedule\Create;
 use Tkotosz\CommandScheduler\Model\AllowedCommandsContainer;
 
 class Settings extends Generic implements TabInterface
@@ -14,9 +21,9 @@ class Settings extends Generic implements TabInterface
     private $allowedCommandsContainer;
 
     public function __construct(
-        \Magento\Backend\Block\Template\Context $context,
-        \Magento\Framework\Registry $registry,
-        \Magento\Framework\Data\FormFactory $formFactory,
+        Context $context,
+        Registry $registry,
+        FormFactory $formFactory,
         AllowedCommandsContainer $allowedCommandsContainer,
         array $data = []
     ) {
@@ -76,7 +83,7 @@ class Settings extends Generic implements TabInterface
 
     public function getFormData()
     {
-        return $this->_coreRegistry->registry('tkotosz_command_scheduler_data_container');
+        return $this->_coreRegistry->registry(Create::FORM_DATA_REGISTRY_KEY);
     }
 
     /**
@@ -108,7 +115,7 @@ class Settings extends Generic implements TabInterface
         );
 
         $continueButton = $this->getLayout()->createBlock(
-            \Magento\Backend\Block\Widget\Button::class
+            Button::class
         )->setData(
             [
                 'label' => __('Continue'),

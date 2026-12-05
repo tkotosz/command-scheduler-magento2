@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Block\Adminhtml\Schedule\Create;
 
 use Magento\Backend\Block\Widget\Form\Generic;

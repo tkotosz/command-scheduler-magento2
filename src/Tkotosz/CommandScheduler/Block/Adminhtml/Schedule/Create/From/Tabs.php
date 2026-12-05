@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Block\Adminhtml\Schedule\Create\From;
 
 use Magento\Backend\Block\Widget\Tabs as BaseTabs;

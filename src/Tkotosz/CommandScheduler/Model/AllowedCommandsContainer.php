@@ -1,24 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Model;
 
-use Tkotosz\CommandScheduler\Model\CommandProvider;
-
+/**
+ * The commands that may be scheduled, by label: configured in di.xml (see README.md)
+ */
 class AllowedCommandsContainer
 {
     /**
-     * @var array
+     * @param array<string, string> $allowedCommands command names by label
      */
-    private $allowedCommands;
-    
-    /**
-     * @param array $allowedCommands
-     */
-    public function __construct(array $allowedCommands = [])
-    {
-        $this->allowedCommands = $allowedCommands;
+    public function __construct(
+        private readonly array $allowedCommands = [],
+    ) {
     }
-    
+
+    /**
+     * @return array<string, string>
+     */
     public function getAllowedCommands(): array
     {
         return $this->allowedCommands;
@@ -26,6 +27,6 @@ class AllowedCommandsContainer
 
     public function hasCommand(string $commandName): bool
     {
-        return array_search($commandName, $this->allowedCommands) !== false;
+        return in_array($commandName, $this->allowedCommands, true);
     }
 }
