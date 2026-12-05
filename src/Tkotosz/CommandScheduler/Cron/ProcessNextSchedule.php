@@ -1,25 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Cron;
 
 use Tkotosz\CommandScheduler\Model\CommandScheduleProcessor;
 
 class ProcessNextSchedule
 {
-    /**
-     * @var CommandScheduleProcessor
-     */
-    private $commandScheduleProcessor;
-    
-    /**
-     * @param CommandScheduleProcessor $commandScheduleProcessor
-     */
-    public function __construct(CommandScheduleProcessor $commandScheduleProcessor)
-    {
-        $this->commandScheduleProcessor = $commandScheduleProcessor;
+    public function __construct(
+        private readonly CommandScheduleProcessor $commandScheduleProcessor,
+    ) {
     }
 
-    public function execute()
+    public function execute(): void
     {
         $this->commandScheduleProcessor->processNext();
     }

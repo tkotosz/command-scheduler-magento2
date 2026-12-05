@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Model\ResourceModel\CommandSchedule;
 
 use Tkotosz\CommandScheduler\Model\CommandSchedule as CommandScheduleModel;

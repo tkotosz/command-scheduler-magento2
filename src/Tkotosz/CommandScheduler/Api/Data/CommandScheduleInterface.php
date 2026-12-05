@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Api\Data;
 
 interface CommandScheduleInterface
@@ -11,6 +13,11 @@ interface CommandScheduleInterface
     public const RESULT = 'result';
     public const SCHEDULED_AT = 'scheduled_at';
     public const UPDATED_AT = 'updated_at';
+
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_RUNNING = 'running';
+    public const STATUS_DONE = 'done';
+    public const STATUS_FAILED = 'failed';
 
     /**
      * @return int|null

@@ -1,31 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Console\Command;
 
-use Tkotosz\CommandScheduler\Model\CommandScheduleProcessor;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Tkotosz\CommandScheduler\Model\CommandScheduleProcessor;
 
+/**
+ * bin/magento command-scheduler:process-next-schedule: what the cron job does, on demand
+ */
 class ProcessNextScheduleCommand extends Command
 {
-    /**
-     * @var CommandScheduleProcessor
-     */
-    private $commandScheduleProcessor;
-    
-    /**
-     * @param CommandScheduleProcessor $commandScheduleProcessor
-     */
-    public function __construct(CommandScheduleProcessor $commandScheduleProcessor)
-    {
+    public function __construct(
+        private readonly CommandScheduleProcessor $commandScheduleProcessor,
+    ) {
         parent::__construct();
-
-        $this->commandScheduleProcessor = $commandScheduleProcessor;
     }
-    
-    protected function configure()
+
+    protected function configure(): void
     {
         $this->setName('command-scheduler:process-next-schedule')
             ->setDescription('Processes the next pending schedule');
@@ -33,10 +28,8 @@ class ProcessNextScheduleCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $result = $this->commandScheduleProcessor->processNext();
+        $output->writeln($this->commandScheduleProcessor->processNext());
 
-        $output->writeln($result);
-
-        return 0;
+        return self::SUCCESS;
     }
 }

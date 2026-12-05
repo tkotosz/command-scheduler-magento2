@@ -1,69 +1,45 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Controller\Adminhtml\Schedule;
 
+use Exception;
+use Magento\Backend\App\Action\Context;
+use Magento\Backend\Model\View\Result\Redirect;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Psr\Log\LoggerInterface;
 use Tkotosz\CommandScheduler\Controller\Adminhtml\Schedule;
 use Tkotosz\CommandScheduler\Request\Factory\CreateCommandScheduleRequestFactory;
 use Tkotosz\CommandScheduler\Request\Processor\CreateCommandScheduleRequestProcessor;
-use Magento\Backend\App\Action\Context;
-use Magento\Framework\Controller\ResultInterface;
-use Psr\Log\LoggerInterface;
 
-class Save extends Schedule
+class Save extends Schedule implements HttpPostActionInterface
 {
-    const SUCCESS_PATH = 'tkotosz_commandscheduler/schedule/index';
-    const ERROR_PATH = 'tkotosz_commandscheduler/schedule/create';
+    public const SUCCESS_PATH = 'tkotosz_commandscheduler/schedule/index';
 
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-    
-    /**
-     * @var CreateCommandScheduleRequestFactory
-     */
-    private $requestFactory;
-    
-    /**
-     * @var CreateCommandScheduleRequestProcessor
-     */
-    private $requestProcessor;
+    public const ERROR_PATH = 'tkotosz_commandscheduler/schedule/create';
 
-    /**
-     * @param Context                               $context
-     * @param LoggerInterface                       $logger
-     * @param CreateCommandScheduleRequestFactory   $requestFactory
-     * @param CreateCommandScheduleRequestProcessor $requestProcessor
-     */
     public function __construct(
         Context $context,
-        LoggerInterface $logger,
-        CreateCommandScheduleRequestFactory $requestFactory,
-        CreateCommandScheduleRequestProcessor $requestProcessor
+        private readonly LoggerInterface $logger,
+        private readonly CreateCommandScheduleRequestFactory $requestFactory,
+        private readonly CreateCommandScheduleRequestProcessor $requestProcessor,
     ) {
         parent::__construct($context);
-
-        $this->logger = $logger;
-        $this->requestFactory = $requestFactory;
-        $this->requestProcessor = $requestProcessor;
     }
 
-    /**
-     * Execute action based on request and return result
-     *
-     * @return ResultInterface
-     */
-    public function execute()
+    public function execute(): Redirect
     {
         try {
-            $request = $this->requestFactory->createFromHttpRequest($this->getRequest());
-            $this->requestProcessor->process($request);
-            $this->messageManager->addSuccessMessage('Command scheduled.');
+            $this->requestProcessor->process($this->requestFactory->createFromHttpRequest($this->getRequest()));
+            $this->messageManager->addSuccessMessage(__('Command scheduled.'));
             $path = self::SUCCESS_PATH;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->logger->critical($e);
             $this->_getSession()->setScheduleFormData($this->getRequest()->getParams());
-            $this->messageManager->addErrorMessage('An error occurred whilst scheduling the command: ' . $e->getMessage());
+            $this->messageManager->addErrorMessage(
+                __('An error occurred whilst scheduling the command: %1', $e->getMessage())
+            );
             $path = self::ERROR_PATH;
         }
 

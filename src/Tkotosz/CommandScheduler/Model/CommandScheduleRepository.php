@@ -1,76 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Model;
 
 use Exception;
-use Tkotosz\CommandScheduler\Api\CommandScheduleRepositoryInterface;
-use Tkotosz\CommandScheduler\Api\Data\CommandScheduleInterface;
-use Tkotosz\CommandScheduler\Api\Data\CommandScheduleInterfaceFactory as CommandScheduleFactory;
-use Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterface;
-use Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterfaceFactory as CommandScheduleSearchResultsFactory;
-use Tkotosz\CommandScheduler\Model\ResourceModel\CommandSchedule as CommandScheduleResource;
-use Tkotosz\CommandScheduler\Model\ResourceModel\CommandSchedule\CollectionFactory as CommandScheduleCollectionFactory;
 use Magento\Framework\Api\SearchCriteria;
-use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SearchCriteria\CollectionProcessorInterface;
+use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Exception\CouldNotDeleteException;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Tkotosz\CommandScheduler\Api\CommandScheduleRepositoryInterface;
+use Tkotosz\CommandScheduler\Api\Data\CommandScheduleInterface;
+use Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterface;
+use Tkotosz\CommandScheduler\Api\Data\CommandScheduleSearchResultsInterfaceFactory as SearchResultsFactory;
+use Tkotosz\CommandScheduler\Model\ResourceModel\CommandSchedule as CommandScheduleResource;
+use Tkotosz\CommandScheduler\Model\ResourceModel\CommandSchedule\CollectionFactory;
 
 class CommandScheduleRepository implements CommandScheduleRepositoryInterface
 {
-    /**
-     * @var CommandScheduleFactory
-     */
-    private $commandScheduleFactory;
-    
-    /**
-     * @var CommandScheduleResource
-     */
-    private $commandScheduleResource;
-    
-    /**
-     * @var CommandScheduleCollectionFactory
-     */
-    private $commandScheduleCollectionFactory;
-    
-    /**
-     * @var CollectionProcessorInterface
-     */
-    private $collectionProcessor;
-    
-    /**
-     * @var CommandScheduleSearchResultsFactory
-     */
-    private $searchResultsFactory;
-    
-    /**
-     * @var SearchCriteriaBuilder
-     */
-    private $searchCriteriaBuilder;
-    
-    /**
-     * @param CommandScheduleFactory              $commandScheduleFactory
-     * @param CommandScheduleResource             $commandScheduleResource
-     * @param CommandScheduleCollectionFactory    $commandScheduleCollectionFactory
-     * @param CollectionProcessorInterface        $collectionProcessor
-     * @param CommandScheduleSearchResultsFactory $searchResultsFactory
-     * @param SearchCriteriaBuilder               $searchCriteriaBuilder
-     */
     public function __construct(
-        CommandScheduleFactory $commandScheduleFactory,
-        CommandScheduleResource $commandScheduleResource,
-        CommandScheduleCollectionFactory $commandScheduleCollectionFactory,
-        CollectionProcessorInterface $collectionProcessor,
-        CommandScheduleSearchResultsFactory $searchResultsFactory,
-        SearchCriteriaBuilder $searchCriteriaBuilder
+        private readonly CommandScheduleFactory $commandScheduleFactory,
+        private readonly CommandScheduleResource $commandScheduleResource,
+        private readonly CollectionFactory $collectionFactory,
+        private readonly CollectionProcessorInterface $collectionProcessor,
+        private readonly SearchResultsFactory $searchResultsFactory,
+        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
     ) {
-        $this->commandScheduleFactory = $commandScheduleFactory;
-        $this->commandScheduleResource = $commandScheduleResource;
-        $this->commandScheduleCollectionFactory = $commandScheduleCollectionFactory;
-        $this->collectionProcessor = $collectionProcessor;
-        $this->searchResultsFactory = $searchResultsFactory;
-        $this->searchCriteriaBuilder = $searchCriteriaBuilder;
     }
 
     public function save(CommandScheduleInterface $commandSchedule): CommandScheduleInterface
@@ -86,12 +43,12 @@ class CommandScheduleRepository implements CommandScheduleRepositoryInterface
 
     public function create(string $commandName, string $commandParams): CommandScheduleInterface
     {
-        $command = $this->commandScheduleFactory->create()
+        $commandSchedule = $this->commandScheduleFactory->create()
             ->setCommandName($commandName)
             ->setCommandParams($commandParams)
-            ->setStatus('pending');
+            ->setStatus(CommandScheduleInterface::STATUS_PENDING);
 
-        return $this->save($command);
+        return $this->save($commandSchedule);
     }
 
     public function updateStatus(CommandScheduleInterface $commandSchedule, string $status): CommandScheduleInterface
@@ -107,9 +64,8 @@ class CommandScheduleRepository implements CommandScheduleRepositoryInterface
     public function getById(int $id): CommandScheduleInterface
     {
         $commandSchedule = $this->commandScheduleFactory->create();
-
         $this->commandScheduleResource->load($commandSchedule, $id);
-        
+
         if (!$commandSchedule->getId()) {
             throw new NoSuchEntityException(__("Command Schedule with id '%1' not found", $id));
         }
@@ -119,10 +75,9 @@ class CommandScheduleRepository implements CommandScheduleRepositoryInterface
 
     public function getList(SearchCriteria $searchCriteria): CommandScheduleSearchResultsInterface
     {
-        $collection = $this->commandScheduleCollectionFactory->create();
-        
+        $collection = $this->collectionFactory->create();
         $this->collectionProcessor->process($searchCriteria, $collection);
-        
+
         $searchResults = $this->searchResultsFactory->create();
         $searchResults->setSearchCriteria($searchCriteria);
         $searchResults->setItems($collection->getItems());
@@ -131,10 +86,15 @@ class CommandScheduleRepository implements CommandScheduleRepositoryInterface
         return $searchResults;
     }
 
+    /**
+     * The oldest schedule with the given status, or null when there is none
+     */
     public function getOneByStatus(string $status): ?CommandScheduleInterface
     {
-        $schedule = $this->commandScheduleCollectionFactory->create()
-            ->addFieldToFilter('status', $status)
+        $schedule = $this->collectionFactory->create()
+            ->addFieldToFilter(CommandScheduleInterface::STATUS, $status)
+            ->setOrder(CommandScheduleInterface::SCHEDULE_ID, 'ASC')
+            ->setPageSize(1)
             ->getFirstItem();
 
         return $schedule->getId() ? $schedule : null;
@@ -150,7 +110,7 @@ class CommandScheduleRepository implements CommandScheduleRepositoryInterface
         try {
             $this->commandScheduleResource->delete($commandSchedule);
         } catch (Exception $e) {
-            throw new CouldNotDeleteException(__('Could not delete the command schedule: %1', $e->getMessage()));
+            throw new CouldNotDeleteException(__('Could not delete the command schedule: %1', $e->getMessage()), $e);
         }
 
         return true;

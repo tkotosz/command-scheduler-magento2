@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- The same table 1.x created with its install script, so upgrading changes nothing in the database -->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="tkotosz_command_schedule" resource="default" engine="innodb" comment="tkotosz_command_schedule">
+        <column xsi:type="int" name="schedule_id" unsigned="true" nullable="false" identity="true"
+                comment="Schedule_id"/>
+        <column xsi:type="text" name="command_name" nullable="false" comment="Command Name"/>
+        <column xsi:type="text" name="command_params" nullable="false" comment="Command Params"/>
+        <column xsi:type="text" name="status" nullable="false" comment="Status"/>
+        <column xsi:type="text" name="result" nullable="true" comment="Result"/>
+        <column xsi:type="timestamp" name="scheduled_at" on_update="false" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Scheduled At"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="schedule_id"/>
+        </constraint>
+    </table>
+</schema>

@@ -18,49 +18,101 @@ concurrency:
 
 jobs:
   magento:
-    name: Magento 2.4.9
+    name: Magento ${{ matrix.magento }}, PHP ${{ matrix.php }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # the Magento lines Adobe supports, with the database and search engine versions it lists for them
+        include:
+          - { magento: '2.4.7', php: '8.2', mariadb: '10.11', opensearch: '2.19.4' }
+          - { magento: '2.4.8', php: '8.4', mariadb: '11.4', opensearch: '3.10.1' }
+          - { magento: '2.4.9', php: '8.5', mariadb: '12.3', opensearch: '3.10.1' }
+    services:
+      database:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: magento
+          MARIADB_USER: magento
+          MARIADB_PASSWORD: magento
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+      search:
+        image: opensearchproject/opensearch:${{ matrix.opensearch }}
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ['9200:9200']
+        options: >-
+          --health-cmd="curl -fs http://localhost:9200/_cluster/health"
+          --health-interval=10s --health-timeout=5s --health-retries=30
+    env:
+      COMPOSER_CACHE_DIR: ${{ github.workspace }}/.composer-cache
+      # older Magento lines need package versions that have security advisories (2.4.7: league/flysystem 2.x)
+      COMPOSER_NO_BLOCKING: '1'
     steps:
       - uses: actions/checkout@v7
         with:
           path: module
 
-      # a fresh Magento in the docker-magento environment, with this module mounted at /module
-      - name: Set up the environment
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: bcmath, ftp, gd, intl, pdo_mysql, soap, sockets, xsl, zip
+          ini-values: memory_limit=-1
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: .composer-cache
+          key: composer-${{ matrix.magento }}-${{ matrix.php }}-${{ github.run_id }}
+          restore-keys: composer-${{ matrix.magento }}-${{ matrix.php }}-
+
+      # the latest patch release of the line, from the Mage-OS mirror (no access keys needed)
+      - name: Create the Magento project
         run: |
-          mkdir magento
-          cd magento
-          curl -fsSLO https://raw.githubusercontent.com/tkotosz/docker-magento/2.4.9/docker-compose.yml
-          cat > docker-compose.override.yml <<'YAML'
-          services:
-            install:
-              volumes:
-                - ../module:/module:ro
-            console:
-              volumes:
-                - ../module:/module:ro
-          YAML
-          # the environment's containers run as the user with id 1000
-          sudo chown -R 1000:1000 "$GITHUB_WORKSPACE"
+          composer create-project --no-install --no-interaction --repository=https://mirror.mage-os.org/ \
+            "magento/project-community-edition=${{ matrix.magento }}.*" magento
+          composer install --working-dir=magento --no-interaction --no-progress
 
       - name: Install Magento
         working-directory: magento
-        run: docker compose run --rm -e MAGENTO_REPOSITORY_URL=https://mirror.mage-os.org/ install
+        run: |
+          bin/magento setup:install --no-interaction \
+            --base-url=http://localhost/ \
+            --db-host=127.0.0.1 --db-name=magento --db-user=magento --db-password=magento \
+            --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200 \
+            --admin-user=admin --admin-password=admin123 --admin-email=admin@example.com \
+            --admin-firstname=admin --admin-lastname=admin
 
-      # copied into vendor (not symlinked): Magento only loads templates from inside the project
-      - name: Install the module
+      # 1.x from Packagist first, with a schedule in the database, to test the upgrade
+      - name: Install the module's 1.x release
         working-directory: magento
         run: |
-          docker compose run --rm console sh -c '
-            composer config repositories.module "{\"type\": \"path\", \"url\": \"/module\", \"options\": {\"symlink\": false}}" &&
-            composer require --no-interaction --no-progress "tkotosz/command-scheduler-magento2:*@dev" &&
-            bin/magento setup:upgrade &&
-            bin/magento setup:di:compile'
+          composer require --no-interaction --no-progress tkotosz/command-scheduler-magento2:1.0.7
+          bin/magento setup:upgrade
+          php ../module/tests/create-schedule.php
+
+      # copied into vendor (not symlinked): Magento only loads templates from inside the project
+      - name: Upgrade to this version of the module
+        working-directory: magento
+        run: |
+          composer config repositories.module '{"type": "path", "url": "../module", "options": {"symlink": false}}'
+          composer require --no-interaction --no-progress "tkotosz/command-scheduler-magento2:*@dev"
+          bin/magento setup:upgrade
+          bin/magento setup:db:status
+          bin/magento setup:di:compile
 
       - name: Smoke test
         working-directory: magento
         run: |
-          docker compose run --rm console sh -c '
-            php /module/tests/smoke-test.php &&
-            bin/magento command-scheduler:process-next-schedule'
+          php ../module/tests/smoke-test.php --after-upgrade
+          bin/magento command-scheduler:process-next-schedule

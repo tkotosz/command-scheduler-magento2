@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Ui\DataProvider\Schedule;
 
 use Magento\Ui\DataProvider\AbstractDataProvider;

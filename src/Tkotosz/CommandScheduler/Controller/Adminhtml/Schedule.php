@@ -1,13 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tkotosz\CommandScheduler\Controller\Adminhtml;
 
 use Magento\Backend\App\Action;
 
 abstract class Schedule extends Action
 {
-    protected function _isAllowed()
-    {
-        return $this->_authorization->isAllowed('Tkotosz_CommandScheduler::manage');
-    }
+    public const ADMIN_RESOURCE = 'Tkotosz_CommandScheduler::manage';
 }
