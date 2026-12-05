@@ -31,10 +31,12 @@ class ProcessNextScheduleCommand extends Command
             ->setDescription('Processes the next pending schedule');
     }
 
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $result = $this->commandScheduleProcessor->processNext();
 
         $output->writeln($result);
+
+        return 0;
     }
 }
