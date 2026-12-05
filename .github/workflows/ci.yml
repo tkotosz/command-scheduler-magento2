@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  # weekly, to notice when a new Magento release breaks the module
+  schedule:
+    - cron: '0 3 * * 6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  magento:
+    name: Magento 2.4.9
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: module
+
+      # a fresh Magento in the docker-magento environment, with this module mounted at /module
+      - name: Set up the environment
+        run: |
+          mkdir magento
+          cd magento
+          curl -fsSLO https://raw.githubusercontent.com/tkotosz/docker-magento/2.4.9/docker-compose.yml
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            install:
+              volumes:
+                - ../module:/module:ro
+            console:
+              volumes:
+                - ../module:/module:ro
+          YAML
+          # the environment's containers run as the user with id 1000
+          sudo chown -R 1000:1000 "$GITHUB_WORKSPACE"
+
+      - name: Install Magento
+        working-directory: magento
+        run: docker compose run --rm -e MAGENTO_REPOSITORY_URL=https://mirror.mage-os.org/ install
+
+      # copied into vendor (not symlinked): Magento only loads templates from inside the project
+      - name: Install the module
+        working-directory: magento
+        run: |
+          docker compose run --rm console sh -c '
+            composer config repositories.module "{\"type\": \"path\", \"url\": \"/module\", \"options\": {\"symlink\": false}}" &&
+            composer require --no-interaction --no-progress "tkotosz/command-scheduler-magento2:*@dev" &&
+            bin/magento setup:upgrade &&
+            bin/magento setup:di:compile'
+
+      - name: Smoke test
+        working-directory: magento
+        run: |
+          docker compose run --rm console sh -c '
+            php /module/tests/smoke-test.php &&
+            bin/magento command-scheduler:process-next-schedule'

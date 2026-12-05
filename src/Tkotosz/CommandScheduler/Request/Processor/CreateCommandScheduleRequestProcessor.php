@@ -50,7 +50,7 @@ class CreateCommandScheduleRequestProcessor
                 $input .= sprintf(
                     ' %s="%s"',
                     $paramName,
-                    addcslashes($commandParams[$paramName], '"')
+                    addcslashes((string) $commandParams[$paramName], '"\\')
                 );
             }
         }
@@ -61,7 +61,7 @@ class CreateCommandScheduleRequestProcessor
             if (isset($commandParams[$paramName])) {
                 $input .= sprintf(
                     ' "%s"',
-                    addcslashes($commandParams[$paramName], '"')
+                    addcslashes((string) $commandParams[$paramName], '"\\')
                 );
             }
         }
