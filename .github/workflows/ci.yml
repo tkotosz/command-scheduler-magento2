@@ -78,10 +78,17 @@ jobs:
 
       # the latest patch release of the line, from the Mage-OS mirror (no access keys needed)
       - name: Create the Magento project
+        # GitHub refuses a download now and then (HTTP 429), so a failed install is tried again;
+        # what was already downloaded is kept, only an unfinished project folder is made anew
         run: |
-          composer create-project --no-install --no-interaction --repository=https://mirror.mage-os.org/ \
-            "magento/project-community-edition=${{ matrix.magento }}.*" magento
-          composer install --working-dir=magento --no-interaction --no-progress
+          create() {
+            rm -rf magento
+            composer create-project --no-install --no-interaction --repository=https://mirror.mage-os.org/ \
+              "magento/project-community-edition=${{ matrix.magento }}.*" magento
+          }
+          create || { sleep 20; create; } || { sleep 60; create; }
+          install() { composer install --working-dir=magento --no-interaction --no-progress; }
+          install || { sleep 20; install; } || { sleep 60; install; }
 
       - name: Install Magento
         working-directory: magento
@@ -96,17 +103,21 @@ jobs:
       # 1.x from Packagist first, with a schedule in the database, to test the upgrade
       - name: Install the module's 1.x release
         working-directory: magento
+        # tried again, as above
         run: |
-          composer require --no-interaction --no-progress tkotosz/command-scheduler-magento2:1.0.7
+          install() { composer require --no-interaction --no-progress tkotosz/command-scheduler-magento2:1.0.7; }
+          install || { sleep 20; install; } || { sleep 60; install; }
           bin/magento setup:upgrade
           php ../module/tests/create-schedule.php
 
       # copied into vendor (not symlinked): Magento only loads templates from inside the project
       - name: Upgrade to this version of the module
         working-directory: magento
+        # tried again, as above
         run: |
           composer config repositories.module '{"type": "path", "url": "../module", "options": {"symlink": false}}'
-          composer require --no-interaction --no-progress "tkotosz/command-scheduler-magento2:*@dev"
+          install() { composer require --no-interaction --no-progress "tkotosz/command-scheduler-magento2:*@dev"; }
+          install || { sleep 20; install; } || { sleep 60; install; }
           bin/magento setup:upgrade
           bin/magento setup:db:status
           bin/magento setup:di:compile
